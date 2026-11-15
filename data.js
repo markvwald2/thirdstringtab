@@ -3449,6 +3449,11 @@
       id: "the_cars",
       items: [
         {
+          text: "Drive",
+          id: "the_cars-drive",
+          url: "tab/cars/cars - drive.txt"
+        },
+        {
           text: "Just What I Needed",
           id: "the_cars-just_what_i_needed",
           url: "tab/cars/cars - just what i needed.txt"
