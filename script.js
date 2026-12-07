@@ -6,6 +6,10 @@ let currentActiveSong = null;
 let allSongs = []; // Will store all songs
 let displayedSongs = []; // Will store currently displayed/filtered songs
 
+function songPath(id) {
+    return `/songs/${id}/`;
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     const sidebar = document.getElementById('sidebar');
     const toggleSidebarButton = document.getElementById('toggleSidebar');
@@ -26,12 +30,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const bandListDiv = document.getElementById("bandList");
     const tabDisplay = document.getElementById("tabDisplay");
 
+    const heading = document.querySelector("h2");
+    const copyLink = document.getElementById("copyLink");
+    const homeTitle = "Zero Bureau Guitar Tablature";
+    let selectedSongId;
+    let tabRequest;
+
     // Function to initialize all songs
     function initializeAllSongs() {
         allSongs = [];
         data.forEach(band => {
             band.items.forEach(song => {
                 allSongs.push({
+                    id: song.id,
                     bandName: band.text,
                     songName: song.text,
                     url: song.url
@@ -41,7 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateScrollIcon() {
-        if (!currentActiveSong) return;
+        if (!selectedSongId) return;
         
         const scrollStatus = document.getElementById('headerScrollStatus');
         if (!scrollStatus) return;
@@ -62,30 +73,70 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function setActiveSong(songElement) {
-        if (currentActiveSong) {
-            currentActiveSong.classList.remove('active');
+    function selectSong(id) {
+        if (location.pathname !== songPath(id)) {
+            history.pushState(null, "", songPath(id));
         }
-        currentActiveSong = songElement;
-        songElement.classList.add('active');
+        showCurrentPage();
     }
 
-    function createSongDiv(bandName, song) {
-        const songDiv = document.createElement("div");
-        songDiv.className = 'song';
-        songDiv.textContent = song.text;
-        
-        songDiv.onclick = () => {
-            setActiveSong(songDiv);
-            displayTab(song.url, bandName, song.text);
-        };
-        return songDiv;
+    function showCurrentPage() {
+        const id = location.pathname.match(/^\/songs\/([a-z0-9_-]+)\/?$/)?.[1];
+        const song = allSongs.find(song => song.id === id);
+        selectedSongId = song?.id;
+
+        currentActiveSong?.classList.remove("active");
+        currentActiveSong?.removeAttribute("aria-current");
+        currentActiveSong = displayedSongs.find(link => link.dataset.songId === selectedSongId) ?? null;
+        currentActiveSong?.classList.add("active");
+        currentActiveSong?.setAttribute("aria-current", "page");
+
+        tabRequest?.abort();
+        clearTimeout(startDelay);
+        clearInterval(window.scrollInterval);
+        isScrolling = false;
+        isPaused = false;
+        document.getElementById("headerScrollStatus").style.visibility = "hidden";
+        copyLink.hidden = !song;
+        copyLink.textContent = "Copy link";
+
+        if (!song) {
+            heading.textContent = "Zero Bureau Tab";
+            document.title = homeTitle;
+            tabDisplay.textContent = "Select a song to view its tablature, dummy.";
+            return;
+        }
+
+        heading.textContent = `${song.bandName} - ${song.songName}`;
+        document.title = `${heading.textContent} | ${homeTitle}`;
+        displayTab(song.url);
+    }
+
+    function createSongLink(song) {
+        const link = document.createElement("a");
+        link.className = "song";
+        link.textContent = song.text;
+        link.href = songPath(song.id);
+        link.dataset.songId = song.id;
+        if (song.id === selectedSongId) {
+            link.classList.add("active");
+            link.setAttribute("aria-current", "page");
+            currentActiveSong = link;
+        }
+
+        link.addEventListener("click", event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            selectSong(song.id);
+        });
+        return link;
     }
 
     function searchData() {
         const query = searchBar.value.toLowerCase();
         bandListDiv.innerHTML = "";
         displayedSongs = [];
+        currentActiveSong = null;
 
         data.forEach((band) => {
             const bandNameMatches = band.text.toLowerCase().includes(query);
@@ -111,14 +162,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (bandNameMatches) {
                     band.items.forEach((song) => {
-                        const songDiv = createSongDiv(band.text, song);
+                        const songDiv = createSongLink(song);
                         songListDiv.appendChild(songDiv);
                         displayedSongs.push(songDiv);
                     });
                 } else {
                     songListDiv.style.display = "block";
                     matchingSongs.forEach((song) => {
-                        const songDiv = createSongDiv(band.text, song);
+                        const songDiv = createSongLink(song);
                         songListDiv.appendChild(songDiv);
                         displayedSongs.push(songDiv);
                     });
@@ -138,39 +189,27 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function displayTab(url, bandName, songName) {
-        fetch(url)
-            .then(response => {
-                if (!response.ok) throw new Error("Failed to load tab file.");
-                return response.text();
-            })
-            .then(text => {
-                tabDisplay.textContent = text;
-                document.querySelector("h2").textContent = `${bandName} - ${songName}`;
-                
-                setTimeout(() => {
-                    const contentHeight = tabDisplay.scrollHeight;
-                    const viewportHeight = tabDisplay.clientHeight;
-                    
-                    if (contentHeight > viewportHeight) {
-                        initAutoScroll();
-                    } else {
-                        if (window.scrollInterval) {
-                            clearInterval(window.scrollInterval);
-                        }
-                        if (startDelay) {
-                            clearTimeout(startDelay);
-                        }
-                        isScrolling = false;
-                        isPaused = false;
-                        updateScrollIcon();
-                    }
-                }, 100);
-            })
-            .catch(error => {
-                tabDisplay.textContent = "Error loading tab file.";
-                console.error("Error:", error);
-            });
+    async function displayTab(url) {
+        const request = new AbortController();
+        tabRequest = request;
+        tabDisplay.textContent = "Loading tablature…";
+        tabDisplay.scrollTop = 0;
+
+        try {
+            const response = await fetch(`/${url}`, { signal: request.signal });
+            if (!response.ok) throw new Error("Failed to load tab file.");
+            const text = await response.text();
+            if (request.signal.aborted) return;
+            tabDisplay.textContent = text;
+
+            if (tabDisplay.scrollHeight > tabDisplay.clientHeight) {
+                initAutoScroll();
+            }
+        } catch (error) {
+            if (request.signal.aborted) return;
+            tabDisplay.textContent = "Error loading tab file.";
+            console.error("Error:", error);
+        }
     }
 
     function clearSearch() {
@@ -256,10 +295,21 @@ document.addEventListener("DOMContentLoaded", function () {
         if (allSongs.length === 0) return;
 
         const randomSong = allSongs[Math.floor(Math.random() * allSongs.length)];
-        displayTab(randomSong.url, randomSong.bandName, randomSong.songName);
+        selectSong(randomSong.id);
+    });
+
+    window.addEventListener("popstate", showCurrentPage);
+    copyLink.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(location.href);
+            copyLink.textContent = "Copied";
+        } catch {
+            copyLink.textContent = "Copy from address bar";
+        }
     });
 
     // Initialize
     initializeAllSongs();
     searchData();
+    showCurrentPage();
 });

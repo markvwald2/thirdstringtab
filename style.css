@@ -123,6 +123,8 @@ body {
 }
 
 .song {
+    display: block;
+    text-decoration: none;
     cursor: pointer;
     font-size: 13px;
     color: #555;
