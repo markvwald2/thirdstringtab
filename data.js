@@ -1782,6 +1782,17 @@
       ]
     },
     {
+      text: "Little May",
+      id: "little_may",
+      items: [
+        {
+          text: "Hide",
+          id: "little_may-hide",
+          url: "tab/other/little may - hide.txt"
+        }
+      ]
+    },
+    {
       text: "Live",
       id: "live",
       items: [
