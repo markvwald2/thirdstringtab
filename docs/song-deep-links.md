@@ -1,0 +1,24 @@
+# Song links and previews
+
+Give each tab a permanent URL. For example, Little May’s “Hide” would live at `https://www.zerobureau.com/songs/little_may-hide/`. Opening the link should select that song in the existing tab browser. Pasting it into a chat should show “Little May — Hide”, a short description, and a Zero Bureau preview image.
+
+## Generate a static page per song
+
+Use `data.js` as the catalog and generate `songs/<song-id>/index.html` from the existing app shell. The catalog currently has 540 unique, URL-safe song IDs. Keep IDs stable when titles or tab filenames change. The generator should validate IDs, escape titles and artist names for HTML, and give each page an absolute canonical URL.
+
+Render the title, description, and Open Graph and Twitter card metadata into the original HTML so preview crawlers can read it before JavaScript runs. Use a shared branded landscape image for the first release. The card title and description identify the song even when the platform crops the image. Song-specific artwork can be added later without changing URLs.
+
+## Connect the app to the URLs
+
+Render song entries as links to their generated pages. On initial load, select the song from the URL and use the existing tab renderer and controls. In-app navigation should update the address bar and browser history, including Random. Back and Forward should restore the selected song. Keep ordinary link behavior for opening in a new tab, and add a Copy link button beside the song title. Resolve assets and tab files from the site root so nested URLs load correctly.
+
+## Publish and verify
+
+Generate pages as part of a GitHub Pages build so adding a song still only requires a tab file and catalog entry. If Pages currently publishes from a branch, switch the publishing source to GitHub Actions when the feature is ready to deploy.
+
+Before release, verify that every catalog entry produces exactly one page, that two different songs return different preview metadata in their raw HTML, and that the preview image URL is reachable. Test direct loads, refresh, Back and Forward, Random, and copying a link. After deployment, paste links into the actual messaging apps to check their rendering and allow for any cached previews.
+
+References
+
+- [Open Graph protocol](https://ogp.me/)
+- [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
