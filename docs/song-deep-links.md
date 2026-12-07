@@ -6,7 +6,7 @@ Give each tab a permanent URL. For example, Little May’s “Hide” would live
 
 Use `data.js` as the catalog and generate `songs/<song-id>/index.html` from the existing app shell. The catalog currently has 540 unique, URL-safe song IDs. Keep IDs stable when titles or tab filenames change. The generator should validate IDs, escape titles and artist names for HTML, and give each page an absolute canonical URL.
 
-Render the title, description, and Open Graph and Twitter card metadata into the original HTML so preview crawlers can read it before JavaScript runs. Use a shared branded landscape image for the first release. The card title and description identify the song even when the platform crops the image. Song-specific artwork can be added later without changing URLs.
+Render the title, description, and Open Graph and Twitter card metadata into the original HTML so preview crawlers can read it before JavaScript runs. Reuse `https://www.zerobureau.com/img/tab-preview.png`, the existing 400 × 400 PNG previously used for link previews. The live site still serves the image, and the current homepage HTML omits its Open Graph tag. Reference the absolute image URL on the homepage and song pages. Preview titles and descriptions will identify each song.
 
 ## Connect the app to the URLs
 
