@@ -8,8 +8,7 @@ const origin = `https://${(await readFile(new URL("CNAME", root), "utf8")).trim(
 const template = await readFile(new URL("index.html", root), "utf8");
 const catalog = await readFile(new URL("data.js", root), "utf8");
 const data = vm.runInNewContext(`${catalog}\ndata`);
-const siteName = "Zero Bureau Guitar Tablature";
-const image = new URL("/img/tab-preview.png", origin).href;
+const siteName = "Zero Bureau";
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = value => value.replace(/[&<>"']/g, char => escapes[char]);
 
@@ -24,11 +23,6 @@ function renderPage(path, title, description, heading = "Zero Bureau Tab") {
             title,
             description,
             url: canonical,
-            image,
-            "image:type": "image/png",
-            "image:width": "400",
-            "image:height": "400",
-            "image:alt": "Zero Bureau guitar tablature",
             site_name: siteName
         }).map(([key, value]) => `<meta property="og:${key}" content="${escapeHtml(value)}">`),
         '<meta name="twitter:card" content="summary">'
@@ -65,6 +59,6 @@ for (const [id, song] of songs) {
     const directory = new URL(`songs/${id}/`, output);
     const title = `${song.artist} — ${song.title}`;
     await mkdir(directory, { recursive: true });
-    await writeFile(new URL("index.html", directory), renderPage(path, title, `Guitar tablature for “${song.title}” by ${song.artist}.`, title));
+    await writeFile(new URL("index.html", directory), renderPage(path, `${title} | ${siteName}`, `Guitar tablature for “${song.title}” by ${song.artist}.`, title));
 }
 console.log(`Built ${songs.size} song pages in ${fileURLToPath(output)}`);
