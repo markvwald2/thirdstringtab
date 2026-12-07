@@ -22,3 +22,9 @@ References
 
 - [Open Graph protocol](https://ogp.me/)
 - [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Try the prototype
+
+Run `node scripts/build.mjs`, then serve the output with `python3 -m http.server 8000 --directory dist`. Open `http://localhost:8000/songs/little_may-hide/` to try a direct link. The build uses the domain in `CNAME` for canonical URLs and preview images.
+
+The draft builds the site locally. Deployment still needs to publish the generated `dist/` directory.
