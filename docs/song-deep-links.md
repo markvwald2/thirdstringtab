@@ -27,4 +27,4 @@ References
 
 Run `node scripts/build.mjs`, then serve the output with `python3 -m http.server 8000 --directory dist`. Open `http://localhost:8000/songs/little_may-hide/` to try a direct link. The build uses the domain in `CNAME` for canonical URLs and preview images.
 
-The draft builds the site locally. Deployment still needs to publish the generated `dist/` directory.
+The Pages workflow builds the site on pull requests. On `master`, it uploads and deploys `dist/` after a successful build. Set the Pages build source to GitHub Actions at cutover and keep the existing custom domain. After deployment, open the “Hide” URL and paste it into a messaging app to verify the preview.
